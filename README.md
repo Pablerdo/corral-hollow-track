@@ -40,3 +40,10 @@ placement, shielding, lap sim, KML, map, profiles, summary. Track model and scor
 - **Noise shielding**: share of sight lines from the main straight (car at 1 m) to the inner buffer ring (listener at 1.5 m) blocked by terrain.
 - **Lap sim**: point-mass GT3-like car (1.6 g lateral, ~300 W/kg, 13 m/s² braking, grade included). Use it to compare layouts, not to predict real lap times.
 - Airport runway lengths are from memory of FAA data; verify them. Boundaries come from OpenStreetMap, not surveyed parcels.
+
+## Data and credits
+- Elevation: USGS 3D Elevation Program (3DEP) 1/3 arc-second, public domain.
+- Boundaries, roads, residential areas: © OpenStreetMap contributors, ODbL (`data/raw/osm/`).
+- Map: [Leaflet](https://leafletjs.com) (BSD-2, bundled in `scripts/vendor/`); imagery from Esri World Imagery and OpenTopoMap.
+
+This is a concept study, not an engineering, zoning or environmental assessment.
