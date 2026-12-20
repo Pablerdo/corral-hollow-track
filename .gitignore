@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+data/raw/*.tif
+data/*.npy
+data/results.pkl
+.DS_Store

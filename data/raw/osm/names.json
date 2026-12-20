@@ -1,0 +1,132 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-20T05:36:50Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 10538856,
+  "tags": {
+    "highway": "residential",
+    "name": "Carnegie Drive",
+    "tiger:cfcc": "A41",
+    "tiger:county": "San Joaquin, CA",
+    "tiger:name_base": "Carnegie",
+    "tiger:name_type": "Dr",
+    "tiger:reviewed": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 24054743,
+  "tags": {
+    "ALAND": "2384216",
+    "AREAID": "110167290552",
+    "AWATER": "0",
+    "COUNTYFP": "001",
+    "MTFCC": "K2165",
+    "STATEFP": "06",
+    "Tiger:MTFCC": "K2165",
+    "amenity": "research_institute",
+    "barrier": "fence",
+    "landuse": "industrial",
+    "map": "https://nifuserguide.llnl.gov/sites/nifuserguide/files/9.7.1.png",
+    "name": "Lawrence Livermore National Laboratory",
+    "short_name": "LLNL",
+    "source": "Tiger2009",
+    "wikidata": "Q519826",
+    "wikipedia": "en:Lawrence Livermore National Laboratory"
+  }
+},
+{
+  "type": "way",
+  "id": 24283035,
+  "tags": {
+    "cables": "3",
+    "frequency": "60",
+    "name": "Tracy-Lawrence Livermore Labs",
+    "operator": "Western Area Power Administration",
+    "operator:short": "WAPA",
+    "operator:wikidata": "Q7987459",
+    "power": "line",
+    "ref": "TRY-LLL",
+    "voltage": "230000"
+  }
+},
+{
+  "type": "way",
+  "id": 40261146,
+  "tags": {
+    "attribution": "CASIL CSP_Opbdys072008",
+    "csp:globalid": "{150A3F78-23AE-4872-8276-49276386835F}",
+    "csp:unitcode": "272",
+    "leisure": "park",
+    "name": "Carnegie State Vehicular Recreation Area",
+    "park:type": "state_vehicular_recreation_area"
+  }
+},
+{
+  "type": "way",
+  "id": 40261149,
+  "tags": {
+    "attribution": "CASIL CSP_Opbdys072008",
+    "boundary": "protected_area",
+    "csp:globalid": "{150A3F78-23AE-4872-8276-49276386835F}",
+    "csp:unitcode": "272",
+    "name": "Carnegie State Vehicular Recreation Area",
+    "park:type": "state_vehicular_recreation_area",
+    "protect_class": "5"
+  }
+},
+{
+  "type": "way",
+  "id": 1138535915,
+  "tags": {
+    "building": "ruins",
+    "name": "Site of Carnegie Brick"
+  }
+},
+{
+  "type": "way",
+  "id": 1138535916,
+  "tags": {
+    "historic": "ruins",
+    "name": "Carnegie Brick Ruins"
+  }
+},
+{
+  "type": "way",
+  "id": 1391029833,
+  "tags": {
+    "attribution": "CASIL CSP_Opbdys072008",
+    "boundary": "protected_area",
+    "csp:globalid": "{150A3F78-23AE-4872-8276-49276386835F}",
+    "csp:unitcode": "272",
+    "name": "Carnegie State Vehicular Recreation Area",
+    "park:type": "state_vehicular_recreation_area",
+    "protect_class": "5",
+    "wikidata": "Q5043974"
+  }
+},
+{
+  "type": "relation",
+  "id": 2455600,
+  "tags": {
+    "FMMP_modified": "no",
+    "FMMP_reviewed": "no",
+    "addr:county": "San Joaquin",
+    "attribution": "Farmland Mapping and Monitoring Program",
+    "description": "Lawrence Livermore National Laboratory Experimental Test Site / Site 300\nNon-nuclear explosives test range\nhttps://wci.llnl.gov/facilities/site-300",
+    "landuse": "military",
+    "name": "LLNL Site 300",
+    "source": "http://www.consrv.ca.gov/dlrp/fmmp/products/Pages/DownloadGISdata.aspx",
+    "type": "multipolygon"
+  }
+}
+
+  ]
+}

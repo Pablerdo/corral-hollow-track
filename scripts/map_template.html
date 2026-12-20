@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Corral Hollow circuit: candidate layouts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+ html,body{margin:0;height:100%;font:13px/1.4 -apple-system,system-ui,sans-serif;color:#1d2330}
+ #wrap{display:flex;height:100%} #map{flex:1} #side{width:400px;overflow:auto;padding:14px 16px;border-left:1px solid #dde2ea;background:#fafbfc}
+ h1{font-size:16px;margin:0 0 4px} .sub{color:#5b6678;margin-bottom:12px}
+ .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap} .tabs button{border:1px solid #c9d1dd;background:#fff;border-radius:6px;padding:6px 9px;cursor:pointer;font:inherit}
+ .tabs button.on{background:#1d2330;color:#fff;border-color:#1d2330}
+ table{border-collapse:collapse;width:100%} td{padding:4px 2px;border-bottom:1px solid #e6e9ef;vertical-align:top} td:first-child{color:#5b6678;width:42%}
+ img{width:100%;margin-top:10px;border:1px solid #e6e9ef;border-radius:4px;cursor:zoom-in}
+ .legend{background:#fff;padding:6px 8px;border-radius:6px;box-shadow:0 1px 4px #0003;font-size:12px} .legend i{display:inline-block;width:18px;height:4px;margin-right:6px;vertical-align:middle}
+ .lbl{background:#1d2330;color:#fff;border:0;font-size:10px;padding:1px 4px;border-radius:3px;box-shadow:none} .lbl:before{display:none}
+ h2{font-size:13px;margin:14px 0 4px} .note{color:#5b6678;font-size:12px}
+</style></head><body><div id="wrap"><div id="map"></div><div id="side">
+<h1 id='ttl'></h1><div class="sub">Three candidate layouts on USGS 3DEP 10 m terrain, San Joaquin County east of Site 300 / Carnegie SVRA. ★ = selected.</div>
+<div class="tabs" id="tabs"></div><div id="stats"></div>
+<h2>Nearest airports</h2><div id="apt"></div>
+<p class="note">Track is colored by graded-road gradient. Click corners for radius and simulated speed. Layer menu (top right of map) toggles satellite/topo, buffers, airstrip, villas and the other candidates. Airport runway lengths are from memory of FAA data; verify before relying on them.</p>
+</div></div>
+<script>
+const D=__DATA__;document.getElementById('ttl').textContent=D.title;document.title=D.title+': candidate layouts';
+const map=L.map('map',{zoomControl:true});
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri World Imagery'}).addTo(map);
+const topo=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'OpenTopoMap'});
+const labels=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);
+const groups={},overlays={};
+const excl=L.layerGroup().addTo(map);
+for(const [n,g] of Object.entries(D.excl)) L.geoJSON(g,{style:{color:'#ff3b30',weight:2,fillOpacity:.12,dashArray:'6 4'}}).bindTooltip(n+' (excluded)').addTo(excl);
+overlays['Exclusions: Site 300 / SVRA']=excl;
+const apt=L.layerGroup().addTo(map);
+D.airports.forEach(a=>L.circleMarker([a[1],a[2]],{radius:6,color:'#fff',weight:2,fillColor:'#0a84ff',fillOpacity:1}).bindPopup(`<b>${a[0]}</b><br>${a[3]}`).bindTooltip(a[0]).addTo(apt));
+overlays['Existing airports']=apt;
+for(const name of D.order){
+  const c=D.c[name],g=L.layerGroup(),star=name===D.best?' ★':'';
+  L.geoJSON(c.ring2,{style:{color:'#ff9f0a',weight:1.5,fill:false,dashArray:'2 6'}}).bindTooltip(D.rings[D.rings.length-1]+'-mile buffer').addTo(g);
+  L.geoJSON(c.ring1,{style:{color:'#ffd60a',weight:1.5,fill:false,dashArray:'8 6'}}).bindTooltip(D.rings[0]+'-mile buffer').addTo(g);
+  if(c.strip){L.geoJSON(c.strip,{style:{color:'#fff',weight:1,fillOpacity:.08}}).addTo(g);
+    L.geoJSON(c.air,{style:{color:'#fff',weight:2,fillColor:'#333',fillOpacity:.85}}).bindPopup('<b>Private airstrip</b><br>'+c.stats['Airstrip']).addTo(g);}
+  if(c.pad){L.geoJSON(c.pad,{style:{color:'#ff2dd1',weight:2,fillOpacity:.08}}).bindPopup('<b>Paddock + garage-villa district</b><br>'+c.stats['Paddock + villas']).addTo(g);
+    L.geoJSON(c.pit,{style:{color:'#ff2dd1',weight:1,fillOpacity:.25}}).bindTooltip('Pit building / paddock').addTo(g);
+    c.lots.forEach((l,i)=>L.geoJSON(l,{style:{color:'#fff',weight:1,fillColor:'#64d2ff',fillOpacity:.45}}).bindTooltip('Garage-villa lot '+(i+1)).addTo(g));}
+  c.segs.forEach(s=>{L.polyline(s[1],{color:'#000',weight:8,opacity:.35}).addTo(g);L.polyline(s[1],{color:s[0],weight:5}).bindTooltip('grade up to '+(s[2]*100).toFixed(1)+'%').addTo(g);});
+  c.corners.forEach(k=>L.marker([k[0],k[1]],{icon:L.divIcon({className:'',html:''}),opacity:0}).bindTooltip(k[2],{permanent:true,className:'lbl',direction:'center'}).bindPopup(`<b>${k[2]}</b><br>${k[3]}`).addTo(g));
+  L.circleMarker(c.sf,{radius:7,color:'#000',weight:2,fillColor:'#fff',fillOpacity:1}).bindTooltip('Start / Finish').addTo(g);
+  groups[name]=g; overlays[name.replace(/_/g,' ')+star]=g;
+}
+L.control.layers({'Satellite':sat,'Topo':topo},overlays,{collapsed:false}).addTo(map);
+const leg=L.control({position:'bottomleft'});leg.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<b>Track gradient</b><br>'+D.grades.map(g=>`<i style="background:${g[0]}"></i>${g[1]}`).join('<br>');return d};leg.addTo(map);
+function show(name){
+  for(const [n,g] of Object.entries(groups)){ if(n===name) g.addTo(map); else map.removeLayer(g); }
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.n===name));
+  const c=D.c[name]; map.fitBounds(L.geoJSON(c.ring1).getBounds(),{padding:[10,10]});
+  document.getElementById('stats').innerHTML='<table>'+Object.entries(c.stats).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('')+'</table>'+
+    `<a href="${c.profile}" target="_blank"><img src="${c.profile}" alt="Elevation and speed profile"></a>`;
+  const air=L.geoJSON(c.air||c.ring1).getBounds().getCenter();
+  document.getElementById('apt').innerHTML='<table>'+D.airports.map(a=>`<tr><td>${a[0]}</td><td>${(map.distance(air,[a[1],a[2]])/1609.344).toFixed(1)} mi from strip · ${a[3]}</td></tr>`).join('')+'</table>';
+}
+D.order.forEach(n=>{const b=document.createElement('button');b.textContent=n.replace(/_/g,' ')+(n===D.best?' ★':'');b.dataset.n=n;b.onclick=()=>show(n);document.getElementById('tabs').appendChild(b)});
+show(D.best);
+</script></body></html>

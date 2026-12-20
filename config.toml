@@ -1,0 +1,76 @@
+# Corral Hollow concept circuit: edit this file, then run:  .venv/bin/python run.py
+# All coordinates for zones are UTM zone 10N metres (EPSG:32610). Tip: the map shows lat/lon; convert with
+#   .venv/bin/python run.py --utm 37.60 -121.42
+
+[site]
+name = "Corral Hollow concept circuit"
+center_latlon = [37.63, -121.46]
+dem_url = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n38w122/USGS_13_n38w122.tif"
+dem_bbox_lonlat = [-121.66, 37.50, -121.28, 37.77]   # W, S, E, N window cut from the 1x1 degree tile
+exclusion_setback_m = 400                            # keep-out distance from LLNL Site 300 and Carnegie SVRA
+
+[track]
+length_m = [7300, 9800]          # allowed lap length
+elevation_change_m = [80, 130]   # target band (graded profile)
+max_grade = 0.165                # vertical design cap; earthworks absorb the rest
+max_hairpins = 2                 # corners with radius < 25 m
+min_hairpin_radius_m = 15
+min_straight_m = 1050            # longest straight (radius > 1500 m)
+earthworks_rms_m = 3.5           # soft cap on RMS cut/fill
+earthworks_max_m = 12            # soft cap on max cut/fill
+
+[optimizer]
+iterations = 13000               # per zone; ~70 s each
+random_seed = 7
+control_points = 16
+
+# Candidate zones. Add, remove or move boxes freely: one layout is optimized per zone.
+[[zones]]
+name = "A_Hollow_Hill"
+box_utm = [633300, 4162600, 637800, 4166700]   # xmin, ymin, xmax, ymax
+
+[[zones]]
+name = "B_Long_Valley"
+box_utm = [637600, 4159600, 641900, 4164600]
+
+[[zones]]
+name = "C_High_Ridge"
+box_utm = [633000, 4159700, 638000, 4163600]
+
+[buffers]
+rings_miles = [1, 2]
+
+[airstrip]
+length_ft = 6000
+width_ft = 100
+headings_true_deg = [305, 315, 325]   # NW-SE family for the prevailing NW wind; 315 preferred
+max_grade = 0.012
+road_clearance_m = 150
+home_clearance_m = 800
+
+[paddock]
+acres = 100
+frontage_m = 800                 # along the main straight
+villa_lots_per_row = 14
+villa_rows = 2
+
+[[airports]]   # runway lengths from memory of FAA data: verify before relying on them
+name = "KTCY Tracy Municipal"
+latlon = [37.6892, -121.4417]
+runways = "12/30 4,002 ft; 8/26 ~3,400 ft"
+[[airports]]
+name = "C83 Byron"
+latlon = [37.8284, -121.6258]
+runways = "12/30 4,500 ft"
+[[airports]]
+name = "KLVK Livermore Municipal"
+latlon = [37.6934, -121.8204]
+runways = "7L/25R 5,253 ft"
+[[airports]]
+name = "KMOD Modesto City-County"
+latlon = [37.6258, -120.9544]
+runways = "10L/28R 5,911 ft"
+[[airports]]
+name = "KSCK Stockton Metropolitan"
+latlon = [37.8942, -121.2386]
+runways = "11L/29R 10,249 ft"
