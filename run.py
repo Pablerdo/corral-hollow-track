@@ -4,6 +4,7 @@
   .venv/bin/python run.py                 # export KML/map/profiles/summary from tracks/*.json (optimizes first if none)
   .venv/bin/python run.py --optimize      # re-optimize every zone in config.toml, then export
   .venv/bin/python run.py --optimize B_Long_Valley   # re-optimize one zone only (others kept)
+                                          # (warm-starts from tracks/<zone>.json; add --fresh to start from scratch)
   .venv/bin/python run.py --refresh-data  # re-download DEM window and OSM boundaries
   .venv/bin/python run.py --utm 37.60 -121.42        # print UTM coords for a lat/lon (for zone boxes / hand edits)
   .venv/bin/python run.py --open          # open output/map.html when done
@@ -23,7 +24,7 @@ if refresh or not os.path.exists(f"{ROOT}/data/raw/USGS_13_n38w122_site.tif"): s
 if refresh or not os.path.exists(f"{ROOT}/data/dem_utm.npy"): step("02_terrain.py")
 if "--optimize" in a or not glob.glob(f"{ROOT}/tracks/*.json"):
     zones = [z for z in a[a.index("--optimize") + 1:] if not z.startswith("--")] if "--optimize" in a else []
-    step("04_optimize.py", *zones)
+    step("04_optimize.py", *zones, *(["--fresh"] if "--fresh" in a else []))
 step("05_export.py")
 print(f"\nDone. Open {ROOT}/output/map.html  (KML: output/circuit.kml, summary: output/SUMMARY.md)")
 if "--open" in a: subprocess.run(["open", f"{ROOT}/output/map.html"])

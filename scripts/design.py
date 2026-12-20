@@ -5,6 +5,7 @@ from scipy.interpolate import splprep, splev
 from scipy.ndimage import map_coordinates, uniform_filter, gaussian_filter1d, gaussian_filter
 from shapely.geometry import Point, box
 from shapely.prepared import prep
+from scipy.spatial import cKDTree
 
 DEM = np.load(f"{ROOT}/data/dem_utm.npy"); TR = json.load(open(f"{ROOT}/data/dem_utm_tr.json"))
 X0, Y0, RES = TR[2], TR[5], 10.0
@@ -76,7 +77,7 @@ class Track:
         n = len(self.z); zz = np.concatenate([self.z] * 3); ss = np.arange(3 * n) * ds; g = GMAX
         up = np.minimum(np.minimum.accumulate(zz - g * ss) + g * ss, (np.minimum.accumulate((zz + g * ss)[::-1])[::-1]) - g * ss)
         lo = np.maximum(np.maximum.accumulate(zz + g * ss) - g * ss, (np.maximum.accumulate((zz - g * ss)[::-1])[::-1]) + g * ss)
-        self.zd = gaussian_filter1d((up + lo) / 2, 25 / ds)[n:2 * n]
+        self.zd = gaussian_filter1d((up + lo) / 2, TC["vertical_smoothing_m"] / ds)[n:2 * n]
         self.grade = np.gradient(np.concatenate([self.zd[-2:], self.zd, self.zd[:2]]), ds)[2:-2]
         return self
 
@@ -111,13 +112,25 @@ class Track:
             else: i += 1
         return sorted(out, key=len, reverse=True)
 
+    def separation_violation(self, step=5):
+        """Sum of (min_sep - d) over pairs of points < min_sep apart that are > 4*min_sep apart along the track."""
+        sep = TC["min_separation_m"]; xy = np.column_stack([self.x[::step], self.y[::step]]); n = len(xy); ds = 5.0 * step
+        pairs = cKDTree(xy).query_pairs(sep, output_type="ndarray")
+        if len(pairs) == 0: return 0.0
+        along = np.abs(pairs[:, 0] - pairs[:, 1]); along = np.minimum(along, n - along) * ds
+        pairs = pairs[along > 4 * sep]
+        if len(pairs) == 0: return 0.0
+        d = np.linalg.norm(xy[pairs[:, 0]] - xy[pairs[:, 1]], axis=1)
+        return float(np.sum(sep - d)) * ds / sep
+
     def metrics(self, region=None):
         line = LineString(np.column_stack([self.x, self.y]))
         c = self.corners(); st = self.straights()
         prom = 0; zd = self.zd
-        for i in range(0, len(zd), 4):  # crests: local maxima with >=4 m prominence over +-150 m
-            w = zd[np.arange(i - 30, i + 31) % len(zd)]
-            if zd[i] == w.max() and zd[i] - w.min() >= 4: prom += 1
+        for i in range(0, len(zd), 2):  # crests: local maxima with >=6 m prominence over +-250 m
+            w = zd[np.arange(i - 50, i + 51) % len(zd)]
+            if zd[i] == w.max() and zd[i] - w.min() >= 6: prom += 1
+        vk = np.gradient(np.concatenate([self.grade[-3:], self.grade, self.grade[:3]]), 5.0)[3:-3]  # 1 / vertical radius
         m = dict(length=self.L, erange=float(zd.max() - zd.min()), maxgrade=float(np.abs(self.grade).max()),
                  cutfill_rms=float(np.sqrt(np.mean((zd - self.z) ** 2))), cutfill_max=float(np.abs(zd - self.z).max()),
                  ncorners=len(c), corners=c, rmin=min([x["rmin"] for x in c], default=9e9),
@@ -127,6 +140,9 @@ class Track:
                  outside=line.difference(ALLOWED).length + (line.difference(region).length if region is not None else 0),
                  straight_tpi=float(TPI[0, 0]) if not st else float(sample(TPI, self.x[st[0]], self.y[st[0]]).mean()),
                  resid_1mi=line.buffer(1609).intersection(RESID).area / 4046.86,
+                 crest_viol=float(5.0 * np.sum(vk < -1 / TC["min_crest_radius_m"])), sag_viol=float(5.0 * np.sum(vk > 1 / TC["min_sag_radius_m"])),
+                 kinks=sum(1 for x in c if x["rmin"] < 25 and x["turn"] < 60),
+                 sep_viol=self.separation_violation(), shape=float(4 * np.pi * Polygon(np.column_stack([self.x, self.y])).buffer(0).area / self.L ** 2),
                  sweeper_grade=float(np.mean([x["grade"] for x in c if x["rmin"] >= 80])) if any(x["rmin"] >= 80 for x in c) else 0.0)
         return m
 
@@ -138,11 +154,12 @@ def score(m):
     p += 4000 * max(0, m["maxgrade"] - GMAX - .005)
     p += 30 * max(0, elo - m["erange"]) + 30 * max(0, m["erange"] - ehi)
     p += 25 * max(0, m["cutfill_rms"] - TC["earthworks_rms_m"]) + 6 * max(0, m["cutfill_max"] - TC["earthworks_max_m"])
+    p += 0.15 * (m["crest_viol"] + m["sag_viol"]) + 50 * m["kinks"] + 0.5 * m["sep_viol"]
     p += 60 * m["ntight"] + 40 * max(0, m["nslow"] - TC["max_hairpins"])
     p += 0.2 * max(0, TC["min_straight_m"] - m["longest"])
     p += 0.5 * m["outside"] + (0 if m["simple"] else 300)
     p += 2 * max(0, m["straight_tpi"] + 3) + 0.5 * m["resid_1mi"]
-    fun = (min(m["erange"], ehi - 10) / 4 + 6 * min(m["crests"], 5) + 5 * min(m["nfast"], 6) + 3 * min(m["nmed"], 6)
+    fun = (min(m["erange"], ehi - 10) / 4 + 6 * min(m["crests"], 4) + 5 * min(m["nfast"], 6) + 3 * min(m["nmed"], 6)
            + 8 * min(m["nslow"] + sum(1 for c in m["corners"] if 25 <= c["rmin"] < 45), 2)
-           - 8 * max(0, m["ncorners"] - 20) - 8 * max(0, 11 - m["ncorners"]) - 150 * max(0, m["sweeper_grade"] - .08))
+           + 150 * min(m["shape"], .3) - 8 * max(0, m["ncorners"] - 20) - 8 * max(0, 11 - m["ncorners"]) - 150 * max(0, m["sweeper_grade"] - .08))
     return p - fun

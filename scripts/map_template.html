@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Corral Hollow circuit: candidate layouts</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<script src="vendor/leaflet.js"></script>
 <style>
  html,body{margin:0;height:100%;font:13px/1.4 -apple-system,system-ui,sans-serif;color:#1d2330}
  #wrap{display:flex;height:100%} #map{flex:1} #side{width:400px;overflow:auto;padding:14px 16px;border-left:1px solid #dde2ea;background:#fafbfc}
@@ -54,7 +54,7 @@ function show(name){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.n===name));
   const c=D.c[name]; map.fitBounds(L.geoJSON(c.ring1).getBounds(),{padding:[10,10]});
   document.getElementById('stats').innerHTML='<table>'+Object.entries(c.stats).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('')+'</table>'+
-    `<a href="${c.profile}" target="_blank"><img src="${c.profile}" alt="Elevation and speed profile"></a>`;
+    `<a href="${c.profile}" download="profile.png"><img src="${c.profile}" alt="Elevation and speed profile"></a>`;
   const air=L.geoJSON(c.air||c.ring1).getBounds().getCenter();
   document.getElementById('apt').innerHTML='<table>'+D.airports.map(a=>`<tr><td>${a[0]}</td><td>${(map.distance(air,[a[1],a[2]])/1609.344).toFixed(1)} mi from strip · ${a[3]}</td></tr>`).join('')+'</table>';
 }

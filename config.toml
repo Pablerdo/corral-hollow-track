@@ -18,9 +18,13 @@ min_hairpin_radius_m = 15
 min_straight_m = 1050            # longest straight (radius > 1500 m)
 earthworks_rms_m = 3.5           # soft cap on RMS cut/fill
 earthworks_max_m = 12            # soft cap on max cut/fill
+vertical_smoothing_m = 50        # longer = smoother vertical curves (more earthworks)
+min_crest_radius_m = 900         # vertical curve radius over crests (keeps cars planted)
+min_sag_radius_m = 450           # compressions (Eau Rouge-style dips)
+min_separation_m = 120           # different parts of the lap must be at least this far apart (no side-by-side legs)
 
 [optimizer]
-iterations = 13000               # per zone; ~70 s each
+iterations = 20000               # per zone; ~2 min each
 random_seed = 7
 control_points = 16
 

@@ -1,7 +1,7 @@
 import sys, os, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from design import *
 OC = CFG["optimizer"]; rng = np.random.default_rng(OC["random_seed"])
-ONLY = set(sys.argv[1:])
+ONLY = {a for a in sys.argv[1:] if not a.startswith("--")}; FRESH = "--fresh" in sys.argv
 REGIONS = {z["name"]: box(*z["box_utm"]) for z in CFG["zones"] if not ONLY or z["name"] in ONLY}
 def seed(P, Q, region, a=1350, b=1000, n=OC["control_points"]):
     d = (Q - P) / np.linalg.norm(Q - P); nrm = np.array([-d[1], d[0]]); mid = (P + Q) / 2
@@ -24,11 +24,14 @@ TRK = f"{ROOT}/tracks"; os.makedirs(TRK, exist_ok=True)
 for name, reg in REGIONS.items():
     t0 = time.time()
     s0, P, Q = best_straight(reg)
-    C = seed(P, Q, reg)
+    C = seed(P, Q, reg); warm = 1.0
+    fn = f"{TRK}/{name}.json"
+    if os.path.exists(fn) and not FRESH:  # warm start from the saved layout (hand edits included)
+        j = json.load(open(fn)); P, Q, C = (np.array(j[k], float) for k in ("straight_start", "straight_end", "control_points")); warm = 0.35
     cur = evaluate(P, Q, C, reg); best = (cur[0], P.copy(), Q.copy(), C.copy(), cur[1])
-    N = OC["iterations"]; T0 = 40.0
+    N = OC["iterations"]; T0 = 40.0 * warm
     for it in range(N):
-        T = T0 * (1 - it / N) ** 2 + .05; sig = 140 * (1 - it / N) + 15
+        T = T0 * (1 - it / N) ** 2 + .05; sig = 140 * warm * (1 - it / N) + 12
         P2, Q2, C2 = P.copy(), Q.copy(), C.copy()
         r = rng.random()
         if r < .08: sh = rng.normal(0, sig / 2, 2); P2 += sh; Q2 += sh
@@ -45,6 +48,7 @@ for name, reg in REGIONS.items():
             P, Q, C, cur = P2, Q2, C2, (sc, m)
             if sc < best[0]: best = (sc, P.copy(), Q.copy(), C.copy(), m)
     sc, P, Q, C, m = best
+    if not m["simple"]: print(f"WARNING {name}: layout crosses itself; try run.py --optimize {name} --fresh")
     json.dump(dict(name=name, zone_box_utm=list(reg.bounds), score=float(sc), straight_start=P.tolist(), straight_end=Q.tolist(),
                    control_points=np.round(C, 1).tolist()), open(f"{TRK}/{name}.json", "w"), indent=1)
     print(f"{name}: score {sc:.1f}  L={m['length']:.0f}  dz={m['erange']:.0f}  gmax={m['maxgrade']*100:.1f}%  corners={m['ncorners']} "

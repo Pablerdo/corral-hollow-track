@@ -125,7 +125,8 @@ for name, c in cands.items():
           f"paddock slope {pad['slope']*100 if pad else -1:.1f}%  air {air['hdg'] if air else None} g={air['grade']*100 if air else -1:.2f}% rough={air['rough'] if air else -1:.1f}")
 
 # pick best: composite of optimizer score (constraints + fun), flow, and elevation change in the 80–120 band
-def rank(r): m = r["m"]; return r["score"] - 0.4 * r["flow"] - 0.3 * min(m["erange"], 120) + 0.3 * max(0, m["erange"] - 120)
+def rank(r):  # lower is better: constraint fit (score), flow, elevation change in band, and a lap that uses its land (not a drag strip + hairpin)
+    m = r["m"]; return r["score"] - 0.4 * r["flow"] - 0.3 * min(m["erange"], 120) + 0.3 * max(0, m["erange"] - 120) - 300 * min(m["shape"], .3)
 order = sorted(results, key=lambda k: rank(results[k])); best = order[0]
 print("ranking:", order)
 pickle.dump({k: {kk: vv for kk, vv in r.items() if kk != "t"} for k, r in results.items()}, open(f"{ROOT}/data/results.pkl", "wb"))
@@ -209,14 +210,19 @@ for name in order:
         lots=[gj(l) for l in r["pad"]["lots"]] if r["pad"] else [],
         stats={"Length": f"{t.L/1000:.2f} km ({t.L/MI:.2f} mi)", "Elevation change": f"{m['erange']:.0f} m ({m['erange']*3.281:.0f} ft)",
                "Max grade": f"{m['maxgrade']*100:.1f}%", "Corners": f"{len(r['corners'])} ({m['nslow']} hairpin <25 m, {m['nmed']} medium, {m['nfast']} fast ≥120 m)",
-               "Tightest corner": f"R {m['rmin']:.0f} m", "Longest straight": f"{m['longest']:.0f} m", "Crests": str(m["crests"]),
+               "Tightest corner": f"R {m['rmin']:.0f} m", "Longest straight": f"{m['longest']:.0f} m", "Crests": str(m["crests"]), "Shape (4πA/L², higher = uses its land)": f"{m['shape']:.2f}",
                "Sim lap (GT3-ish)": f"{r['lap']//60:.0f}:{r['lap']%60:04.1f} · avg {t.L/r['lap']*3.6:.0f} km/h · top {r['v'].max()*3.6:.0f}",
                "Time above 160 km/h": f"{r['flow']:.0f}%", f"Straight noise shielded (to {RINGS[0]}-mi ring)": f"{r['shield']:.0f}% of sight lines blocked by terrain",
                "Earthworks (cut/fill)": f"RMS {m['cutfill_rms']:.1f} m, max {m['cutfill_max']:.0f} m",
                "Airstrip": f"{AC['length_ft']:,} ft, {air['hdg']}°/{air['hdg']-180}° true, grade {air['grade']*100:.1f}%, grading RMS {air['rough']:.1f} m, elev {air['elev']:.0f} m" if air else "no site found",
                "Paddock + villas": f"{PC['acres']} ac, {len(r['pad']['lots'])} garage-villa lots, ground slope {r['pad']['slope']*100:.1f}%" if r["pad"] else "no site found"},
         profile=f"profile_{name}.png")
-html = open(f"{ROOT}/scripts/map_template.html").read().replace("__DATA__", json.dumps(data))
+import base64
+for nm in data["c"]: data["c"][nm]["profile"] = "data:image/png;base64," + base64.b64encode(open(f"{OUT}/profile_{nm}.png", "rb").read()).decode()
+html = open(f"{ROOT}/scripts/map_template.html").read()
+html = html.replace('<link rel="stylesheet" href="vendor/leaflet.css">', "<style>" + open(f"{ROOT}/scripts/vendor/leaflet.css").read() + "</style>")
+html = html.replace('<script src="vendor/leaflet.js"></script>', "<script>" + open(f"{ROOT}/scripts/vendor/leaflet.js").read() + "</script>")
+html = html.replace("__DATA__", json.dumps(data))
 open(f"{OUT}/map.html", "w").write(html)
 
 # ---------- summary ----------
@@ -231,3 +237,22 @@ for j, cn in enumerate(r["corners"], 1):
     lines.append(f"| T{j} | {cn['dir']} | {cn['rmin']:.0f} m | {cn['turn']:.0f}° | {vmin(r, cn):.0f} km/h |")
 open(f"{OUT}/SUMMARY.md", "w").write("\n".join(lines) + "\n")
 print("\n".join(lines))
+
+# ---------- plan view of all candidates over hillshade ----------
+from matplotlib.colors import LightSource
+hs = LightSource(315, 35).hillshade(DEMS, vert_exag=1.5, dx=10, dy=10)
+ext = [X0, X0 + DEMS.shape[1] * RES, Y0 - DEMS.shape[0] * RES, Y0]
+fig, axs = plt.subplots(1, len(order), figsize=(6 * len(order), 6.4), dpi=110)
+for ax, name in zip(np.atleast_1d(axs), order):
+    r = results[name]; t = r["t"]
+    ax.imshow(hs, cmap="gray", extent=ext); ax.imshow(DEMS, cmap="gist_earth", alpha=.35, extent=ext, vmin=50, vmax=600)
+    for b, idx in runs(t): ax.plot(t.x[idx], t.y[idx], color=GB[b][2], lw=2.5)
+    if r["pad"]: ax.fill(*r["pad"]["poly"].exterior.xy, color="m", alpha=.35)
+    if r["air"]: ax.fill(*r["air"]["runway"].exterior.xy, color="k")
+    ax.plot(*r["ring1"].exterior.xy, "y--", lw=1); ax.plot(t.x[0], t.y[0], "wo", mec="k", ms=8)
+    for j, cn in enumerate(r["corners"], 1):
+        i = (cn["i0"] + cn["i1"]) // 2 if cn["i1"] >= cn["i0"] else cn["i0"]; ax.text(t.x[i], t.y[i], f"T{j}", fontsize=7, color="w", weight="bold")
+    x0, y0, x1, y1 = r["line"].buffer(700).bounds; c = ((x0 + x1) / 2, (y0 + y1) / 2); h = max(x1 - x0, y1 - y0) / 2
+    ax.set_xlim(c[0] - h, c[0] + h); ax.set_ylim(c[1] - h, c[1] + h); ax.set_xticks([]); ax.set_yticks([])
+    ax.set_title(f"{'★ ' if name == best else ''}{name.replace('_', ' ')}: {t.L/1000:.1f} km, {r['m']['erange']:.0f} m", fontsize=11)
+plt.tight_layout(); plt.savefig(f"{OUT}/layouts.png"); plt.close()
